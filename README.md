@@ -2,6 +2,8 @@
 
 **Click Close!** is a simple but powerful mod for Minecraft Forge 1.20.1. No more reaching for the `Esc` or `E` key every time you want to close a chest or crafting table!
 
+**Requires:** Minecraft 1.20.1, any Forge 47. Client side only: servers don't need it, and it joins any server. **Optional:** JEI.
+
 ## ✨ Features
 
 *   **Click to Close**: Simply click anywhere on the background (outside the GUI) to close containers, chests, and menus.
@@ -17,7 +19,13 @@
 **Click Close!** is fully configurable to suit your playstyle. Check the config file (`clickclose-client.toml`) for these options:
 
 ### - Ignore List
-Define which screens should **NOT** be closed by this mod. By default, screens like the Main Menu, Options, and Multiplayer screens are ignored.
+Define which screens should **NOT** be closed by this mod (`ignoredScreens`). By default, screens like the Main Menu, Options, and Multiplayer screens are ignored. Entries are a screen's full class name, and an entry also covers screens built on it:
+
+```toml
+ignoredScreens = ["net.minecraft.client.gui.screens.TitleScreen", "earth.terrarium.adastra.client.screens.PlanetsScreen"]
+```
+
+Add a screen here when it is a container whose own area is only part of what it shows (Ad Astra's planet screen counts only its left panel, so the map would otherwise close it).
 
 ### - Visual Indicators
 Choose how you want to be notified that clicking will close the menu:
