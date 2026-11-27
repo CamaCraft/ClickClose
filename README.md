@@ -12,6 +12,8 @@
     *   Recipe book tabs or the recipe book itself.
     *   Creative inventory tabs.
     *   Any other buttons or widgets added by other mods.
+    *   With JEI: a bookmark or an item of JEI's list, JEI's page arrows and page number, its search field and its buttons, and the panels other mods declare to JEI as part of their screen (Curios' slot panel, side buttons, the potion effects beside the inventory). Blank space inside JEI's bookmark and item columns closes the menu like any other blank space.
+*   **Other mods first**: a click goes to every other mod before Click Close! looks at it, and a click another mod takes for itself (JEI's, for one) never closes the menu.
 *   **Conditional**: Prevents accidental closing if you are holding an item, so you can still drop items by clicking outside the inventory!
 
 ## ⚙️ Customization

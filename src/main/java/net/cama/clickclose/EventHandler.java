@@ -18,6 +18,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ScreenEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -39,7 +40,10 @@ public class EventHandler {
         }
     }
 
-    @SubscribeEvent
+    // Lowest priority, and never for a cancelled click: JEI and other overlays take the clicks that are theirs
+    // (a bookmark, an ingredient, a page arrow, the search field) by cancelling this event, so a click only
+    // closes the screen when nothing else wanted it.
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onMouseClick(ScreenEvent.MouseButtonPressed.Pre event) {
         if (event.getButton() == 0) { // Left click
             Screen screen = event.getScreen();
@@ -49,16 +53,19 @@ public class EventHandler {
                 playCloseSound();
 
                 Minecraft minecraft = Minecraft.getInstance();
-                if (screen instanceof AbstractContainerScreen && minecraft.player != null) {
+                boolean menuOpen = minecraft.player != null
+                        && minecraft.player.containerMenu != minecraft.player.inventoryMenu;
+                if (minecraft.player != null && (screen instanceof AbstractContainerScreen || menuOpen)) {
                     // Close through the player so ServerboundContainerClosePacket is sent.
                     // setScreen(null) alone leaves the server-side container open (chest lids
                     // stay open, villager trades stay locked, input slots can desync).
                     // This also bypasses JEI's "back" navigation, which is intentional:
-                    // we want to close the entire GUI stack.
+                    // we want to close the entire GUI stack. A screen drawn over an open
+                    // container (JEI's recipes opened from a chest) closes that container too.
                     minecraft.player.closeContainer();
                 } else {
-                    // Non-container screens (e.g. JEI RecipesGui) have no server-side
-                    // container to close.
+                    // Other screens with no container behind them have nothing to close
+                    // on the server.
                     minecraft.setScreen(null);
                 }
 
@@ -269,8 +276,14 @@ public class EventHandler {
                 return false;
             }
 
-            // JEI overlays (ingredient list, bookmarks) apply to every screen, RecipesGui included
-            if (JeiCompat.isMouseOverJei(mouseX, mouseY)) {
+            // Panels a mod draws beside its container and declares to JEI (Curios' slot panel, side buttons)
+            if (JeiCompat.isOverScreenExtraArea(screen, mouseX, mouseY)) {
+                return false;
+            }
+
+            // JEI's own controls (ingredients, bookmarks, buttons, search field, page bars) on every screen,
+            // RecipesGui included; blank space in JEI's columns closes like any other blank space
+            if (JeiCompat.isOverJeiControl(mouseX, mouseY)) {
                 return false;
             }
         }
@@ -301,8 +314,12 @@ public class EventHandler {
 
     // Indirection so JeiHandler (which references JEI classes) is only loaded when JEI is present
     private static class JeiCompat {
-        static boolean isMouseOverJei(double mouseX, double mouseY) {
-            return JeiHandler.isMouseOver(mouseX, mouseY);
+        static boolean isOverJeiControl(double mouseX, double mouseY) {
+            return JeiHandler.isOverJeiControl(mouseX, mouseY);
+        }
+
+        static boolean isOverScreenExtraArea(Screen screen, double mouseX, double mouseY) {
+            return JeiHandler.isOverScreenExtraArea(screen, mouseX, mouseY);
         }
 
         static boolean isRecipesGui(Screen screen) {
