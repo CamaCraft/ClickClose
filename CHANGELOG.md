@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.5
+
+### Fixed
+- With JEI 15.75, the item list's and the bookmarks' page arrows count as JEI's again: the cursor no longer shows that a click there would close the menu (the click itself never did, JEI takes it). JEI 15.75 keeps each page arrow's button inside an outer object, which Click Close! did not look into.
+- With JEI 15.75, the cursor no longer shows that a click on blank space inside JEI's bookmark or item list box (the empty end of the last row) would close the menu: JEI 15.75 keeps every click inside its boxes, so the click does nothing there. The boxes shrink to their rows, and a click on the empty part of the column below them still closes the menu. With JEI 15.56 nothing changes.
+
+## 1.0.4
+
+### Added
+- Simple Voice Chat's menus close with a click outside them: the voice chat screen, its settings, the group screens, the volume list, the microphone and speaker lists and the password screen. They are not containers, so Click Close! did not know where their window was and left them open. Its buttons, sliders, search field and list rows keep their clicks; a click beside a list's rows is a click on the background. Only in a world: the settings opened from the mod list are left to Esc. Simple Voice Chat's first-start screens fill the screen and are left alone. Add `de.maxhenkel.voicechat.gui.VoiceChatScreenBase` to `ignoredScreens` to keep all of them open.
+
 ## 1.0.3
 
 ### Fixed

@@ -182,6 +182,11 @@ public class EventHandler {
             return new ScreenBounds(containerScreen.getGuiLeft(), containerScreen.getGuiTop(),
                     containerScreen.getXSize(), containerScreen.getYSize());
         }
+        // Other mods' menus that keep their window's place themselves (Simple Voice Chat's)
+        int[] known = ModScreens.bounds(screen);
+        if (known != null) {
+            return new ScreenBounds(known[0], known[1], known[2], known[3]);
+        }
         if (isJeiLoaded()) {
             // Use JEI API to get bounds for any screen JEI supports (including RecipesGui)
             int[] jeiBounds = JeiCompat.getScreenBounds(screen);
@@ -238,9 +243,11 @@ public class EventHandler {
             }
         }
 
-        // Check if any child widget is under the mouse
-        if (screen.getChildAt(mouseX, mouseY).isPresent()) {
-            return false;
+        // Check if any child widget is under the mouse (a known mod screen's list only over its rows)
+        for (GuiEventListener child : screen.children()) {
+            if (ModScreens.holds(screen, child, mouseX, mouseY)) {
+                return false;
+            }
         }
 
         // Iterate over all children to check if any AbstractWidget is hovered

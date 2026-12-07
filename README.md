@@ -1,45 +1,47 @@
-# Click Close! 🖱️❌
+# Click Close!
 
-**Click Close!** is a simple but powerful mod for Minecraft Forge 1.20.1. No more reaching for the `Esc` or `E` key every time you want to close a chest or crafting table!
+A client-side mod for Forge 1.20.1: click anywhere outside a container's window and it closes. No reaching for `Esc` or `E` after every chest, crafting table or menu.
 
-**Requires:** Minecraft 1.20.1, any Forge 47. Client side only: servers don't need it, and it joins any server. **Optional:** JEI.
+**Requires:** Minecraft 1.20.1, any Forge 47. Client side only: a server needs nothing and it joins any server. **Optional:** JEI.
 
-## ✨ Features
+## Install
 
-*   **Click to Close**: Simply click anywhere on the background (outside the GUI) to close containers, chests, and menus.
-*   **Smart Detection**: The mod intelligently detects the size and position of your GUI. It won't close if you click on:
-    *   The main container window.
-    *   Recipe book tabs or the recipe book itself.
-    *   Creative inventory tabs.
-    *   Any other buttons or widgets added by other mods.
-    *   With JEI: a bookmark or an item of JEI's list, JEI's page arrows and page number, its search field and its buttons, and the panels other mods declare to JEI as part of their screen (Curios' slot panel, side buttons, the potion effects beside the inventory). Blank space inside JEI's bookmark and item columns closes the menu like any other blank space.
-*   **Other mods first**: a click goes to every other mod before Click Close! looks at it, and a click another mod takes for itself (JEI's, for one) never closes the menu.
-*   **Conditional**: Prevents accidental closing if you are holding an item, so you can still drop items by clicking outside the inventory!
+The jar in the client's `mods`. The config is `config/clickclose-client.toml`.
 
-## ⚙️ Customization
+## Features
 
-**Click Close!** is fully configurable to suit your playstyle. Check the config file (`clickclose-client.toml`) for these options:
+### Click to close
+A click on the background closes the screen and tells the server, so a chest doesn't stay open for other players and a villager isn't left in a trade. It does not close when you click the container's own window, the recipe book or its tabs, the creative tabs, or any button or widget another mod added; a click goes to every other mod first, and one another mod takes (JEI's) never closes the menu. Holding an item never closes, so items can still be dropped by clicking outside the inventory.
 
-### - Ignore List
-Define which screens should **NOT** be closed by this mod (`ignoredScreens`). By default, screens like the Main Menu, Options, and Multiplayer screens are ignored. Entries are a screen's full class name, and an entry also covers screens built on it:
+### JEI
+A bookmark or an item of JEI's list, its page arrows and number, its search field, its buttons and its scroll bar stay JEI's; the panels a mod declares to JEI as part of its screen (Curios' slots, side buttons, the potion effects beside the inventory) count as the screen. Blank space inside JEI's columns closes the menu like any other blank space. JEI 15.75 and later keep every click inside their boxes, which shrink to their rows: the blank end of a row inside a box is JEI's there, and the blank part of the column below it closes the menu. Closing JEI's recipe screen by a click outside, when it was opened from a container, closes that container on the server too.
 
-```toml
-ignoredScreens = ["net.minecraft.client.gui.screens.TitleScreen", "earth.terrarium.adastra.client.screens.PlanetsScreen"]
-```
+### Simple Voice Chat
+Its menus (the voice chat screen, settings, groups, volumes, the microphone and speaker lists) close with a click outside their window too, in a world; its buttons, sliders, search field and list rows keep their clicks. `de.maxhenkel.voicechat.gui.VoiceChatScreenBase` in `ignoredScreens` keeps them all open.
 
-Add a screen here when it is a container whose own area is only part of what it shows (Ad Astra's planet screen counts only its left panel, so the map would otherwise close it).
+### Indicator and sound
+`visualMode` says how you are told that a click will close: `CURSOR_X` (default: a red X at the cursor, its texture `assets/clickclose/textures/gui/close_icon.png` for resource packs; `hideDefaultCursor`, `cursorScale`), `TOOLTIP` ("Close Menu", translatable), `DIM_GUI` (the container dimmed, `dimmingOpacity`) or `NONE`. `closeSound` is the sound played on closing (the button click; empty for none, or any registered sound event).
 
-### - Visual Indicators
-Choose how you want to be notified that clicking will close the menu:
-*   **`CURSOR_X`** (Default): Displays a custom icon (red 'X') at your cursor position.
-    *   *Option to hide the default Minecraft cursor.*
-    *   *Adjustable scale for the icon.*
-    *   *Texture can be changed via Resource Packs!* (`assets/clickclose/textures/gui/close_icon.png`)
-*   **`TOOLTIP`**: Shows a "Close Menu" tooltip.
-*   **`DIM_GUI`**: Dims the container GUI slightly to indicate it's out of focus.
-    *   *Adjustable dimming opacity.*
-*   **`NONE`**: No visual indicator.
+### Screens left alone
+`ignoredScreens` lists screens the mod never closes: the title, options and multiplayer screens by default. An entry is a screen's full class name and covers screens built on it. Add a container whose own area is only part of what it shows (Ad Astra's planet screen counts only its left panel).
 
-### - Sound
-*   Play a sound when closing the menu (Default: standard button click).
-*   Disable the sound or change it to any other registered sound event.
+## Configuration
+
+`config/clickclose-client.toml`:
+
+| Key | Default | What it does |
+| --- | --- | --- |
+| `visualMode` | `CURSOR_X` | `CURSOR_X`, `TOOLTIP`, `DIM_GUI` or `NONE`. |
+| `hideDefaultCursor` | `true` | Hide the system cursor while the X shows. |
+| `cursorScale` | `0.5` | The size of the X. |
+| `dimmingOpacity` | `0.35` | How dark `DIM_GUI` makes the container. |
+| `closeSound` | `minecraft:ui.button.click` | The sound on closing; empty for none. |
+| `ignoredScreens` | the menu screens | Screens never closed by a click outside (class names). |
+
+## Building
+
+`./gradlew build` (Java 17, Forge 1.20.1); the jar lands in `build/libs`. The version history is `CHANGELOG.md`; `AUDIT.md` holds the code audit.
+
+## Licence
+
+GPL-3.0 (`LICENSE.txt`).

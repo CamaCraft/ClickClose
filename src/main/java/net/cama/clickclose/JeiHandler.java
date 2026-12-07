@@ -60,7 +60,9 @@ public class JeiHandler implements IModPlugin {
      * Whether the point is on something of JEI's that a click belongs to: an ingredient of the item list, of the
      * bookmarks or of their lookup history, one of JEI's buttons (config, bookmarks, history), the search field, a
      * page bar (both arrows and the page number between them) or a scroll bar. Blank space inside JEI's columns is
-     * not: a click there closes the screen as anywhere else outside it.
+     * not: a click there closes the screen as anywhere else outside it. JEI 15.75 and later keep every click inside
+     * their overlays' boxes, blank space included, so there the whole box is JEI's (the boxes shrink to their rows, and
+     * the blank space of a column below them still closes).
      */
     public static boolean isOverJeiControl(double mouseX, double mouseY) {
         IJeiRuntime rt = runtime;
@@ -214,6 +216,9 @@ public class JeiHandler implements IModPlugin {
         final List<Grid> listGrids = new ArrayList<>();
         final List<Grid> bookmarkGrids = new ArrayList<>();
         Method bookmarksDisplayed;
+        // JEI 15.75 and later: the overlay's whole box, which keeps every click inside it (null on older builds)
+        Method listBox;
+        Method bookmarkBox;
 
         private Controls(Object listOverlay, Object bookmarkOverlay) {
             this.listOverlay = listOverlay;
@@ -229,6 +234,7 @@ public class JeiHandler implements IModPlugin {
                     if (search instanceof AbstractWidget widget) c.listWidgets.add(widget);
                     Grid grid = Grid.of(fieldValue(listOverlay, "contents"));
                     if (grid != null) c.listGrids.add(grid);
+                    c.listBox = boxOf(listOverlay);
                 }
             } catch (Exception e) {
                 logOnce("JEI's item list controls", e);
@@ -240,11 +246,25 @@ public class JeiHandler implements IModPlugin {
                     Grid grid = Grid.of(fieldValue(bookmarkOverlay, "contents"));
                     if (grid != null) c.bookmarkGrids.add(grid);
                     c.bookmarksDisplayed = bookmarkOverlay.getClass().getMethod("isListDisplayed");
+                    c.bookmarkBox = boxOf(bookmarkOverlay);
                 }
             } catch (Exception e) {
                 logOnce("JEI's bookmark controls", e);
             }
             return c;
+        }
+
+        /**
+         * The overlay's {@code containsMouse}: JEI 15.75 and later answer with it for the overlay's whole box (its
+         * buttons, the search field, the grid with its page bar, blank cells included) and keep every click inside it.
+         * Older builds have none and let a click on blank space through.
+         */
+        private static Method boxOf(Object overlay) {
+            try {
+                return overlay.getClass().getMethod("containsMouse", double.class, double.class);
+            } catch (NoSuchMethodException e) {
+                return null;
+            }
         }
 
         private void addToggleButton(List<AbstractWidget> into, Object toggleButton) throws Exception {
@@ -254,6 +274,8 @@ public class JeiHandler implements IModPlugin {
         }
 
         boolean isOver(double x, double y, boolean listDisplayed) throws Exception {
+            if (listBox != null && (boolean) listBox.invoke(listOverlay, x, y)) return true;
+            if (bookmarkBox != null && (boolean) bookmarkBox.invoke(bookmarkOverlay, x, y)) return true;
             for (AbstractWidget w : alwaysWidgets) {
                 if (over(w, x, y)) return true;
             }
@@ -307,8 +329,8 @@ public class JeiHandler implements IModPlugin {
             if (navigation != null) {
                 visible = navigation.getClass().getDeclaredMethod("isVisible");
                 visible.setAccessible(true);
-                if (fieldValue(navigation, "backButton") instanceof AbstractWidget w) back = w;
-                if (fieldValue(navigation, "nextButton") instanceof AbstractWidget w) next = w;
+                back = widgetOf(fieldValue(navigation, "backButton"));
+                next = widgetOf(fieldValue(navigation, "nextButton"));
             }
             Object scrollbar = null;
             try {
@@ -318,6 +340,20 @@ public class JeiHandler implements IModPlugin {
                 // older JEI 15 builds page only
             }
             return new Grid(navigation, visible, back, next, scrollbar);
+        }
+
+        /**
+         * A page arrow's widget: the arrow itself (JEI 15.56 and earlier: {@code GuiIconButton}) or the widget it holds in
+         * its {@code button} field (JEI 15.75: {@code IconButton}, which is no widget); null when neither.
+         */
+        private static AbstractWidget widgetOf(Object arrow) throws Exception {
+            if (arrow instanceof AbstractWidget w) return w;
+            if (arrow == null) return null;
+            try {
+                return fieldValue(arrow, "button") instanceof AbstractWidget w ? w : null;
+            } catch (NoSuchFieldException e) {
+                return null;
+            }
         }
 
         boolean isOver(double x, double y) throws Exception {
